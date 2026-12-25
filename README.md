@@ -50,4 +50,4 @@ redistributed.
 
 ## How to cite
 
-See `CITATION.cff`. The archived version has a Zenodo DOI (to be added at release).
+See `CITATION.cff`. Archived version v1.0.0 on Zenodo: https://doi.org/10.5281/zenodo.25629671
