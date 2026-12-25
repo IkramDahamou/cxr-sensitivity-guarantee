@@ -1,0 +1,15 @@
+torch>=2.1
+torchvision>=0.16
+timm>=0.9
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+pillow
+pydicom>=2.4
+pyyaml
+grad-cam>=1.5          # Grad-CAM / Score-CAM
+pytest
+# optional: foundation-model baseline
+# open_clip_torch

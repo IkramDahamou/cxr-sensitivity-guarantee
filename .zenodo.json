@@ -1,0 +1,13 @@
+{
+  "title": "Guaranteeing sensitivity at a new hospital: analysis code",
+  "upload_type": "software",
+  "description": "Code, unit tests and statistical analysis plan for an external-validation and simulation study of local threshold remedies for a chest-radiograph pneumonia classifier. No data or images are included.",
+  "creators": [
+    {"name": "Dahamou, Ikram", "affiliation": "Sultan Moulay Slimane University"},
+    {"name": "El Akraoui, Bouchra", "affiliation": "Sultan Moulay Slimane University"},
+    {"name": "Daoui, Cherki", "affiliation": "Sultan Moulay Slimane University"}
+  ],
+  "license": "MIT",
+  "keywords": ["external validation", "decision threshold", "sensitivity guarantee", "conformal prediction", "chest radiography", "pneumonia"],
+  "access_right": "open"
+}

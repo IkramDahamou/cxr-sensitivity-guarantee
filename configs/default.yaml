@@ -1,0 +1,120 @@
+# ---------------------------------------------------------------
+# Default configuration for the multi-site pneumonia study.
+# Edit the `root` paths to where YOU downloaded each dataset.
+# ---------------------------------------------------------------
+
+output_dir: outputs            # everything the pipeline writes goes here
+paper_dir: ../paper            # report.py writes tables/macros/figures here
+
+# Development site (train / val / cal / test, patient-level split)
+train_site: rsna
+# External sites: never used for training, model selection,
+# temperature fitting or conformal calibration.
+external_sites: [chexpert, vindr]
+
+# Endpoint definition (same on every site; see paper Sec. "Endpoint")
+endpoint:
+  name: "pneumonia-type opacity"
+  chexpert_positive_columns: [Pneumonia, Consolidation]
+  padchest_positive_labels: [pneumonia, consolidation, atypical pneumonia]
+  # CheXpert uncertain labels (-1): "ignore" drops images whose only
+  # positive-column evidence is uncertain; "zeros" treats them as negative.
+  chexpert_uncertain: ignore
+  # VinDr-CXR (SAP A.2): positive if >= 2 of 3 radiologists mark one of these classes
+  vindr_positive_classes: [Consolidation, Lung Opacity]
+  vindr_min_readers: 2
+
+sites:
+  rsna:
+    root: /data/rsna-pneumonia                  # Kaggle RSNA Pneumonia Detection Challenge
+    labels_csv: stage_2_train_labels.csv
+    images_dir: stage_2_train_images            # DICOM files <patientId>.dcm
+  chexpert:
+    root: /data/CheXpert-v1.0-small             # folder that contains train.csv / valid.csv
+    csvs: [train.csv, valid.csv]
+    frontal_only: true
+  vindr:
+    root: /data/vinbigdata-chest-xray-abnormalities-detection   # Kaggle VinBigData
+    labels_csv: train.csv                       # one row per reader x finding (image_id, class_name, rad_id, boxes)
+    images_dir: train                           # DICOM files <image_id>.dicom
+  padchest:
+    root: /data/padchest
+    labels_csv: PADCHEST_chest_x_ray_images_labels_160K_01.02.19.csv
+    images_dir: images                          # images/<ImageDir>/<ImageID>.png
+    physician_labelled_only: true               # keep the ~27% manually labelled subset
+    projections: [PA, AP, AP_horizontal]
+
+# External sets: keep one frontal image per patient (first study)
+external_one_image_per_patient: true
+
+preprocess:
+  img_size: 224
+  cache_dir: cache             # resized 8-bit PNG cache (speeds up training a lot)
+  num_workers: 8
+
+split:
+  seed: 2026                   # split is FIXED across training seeds
+  fractions: {train: 0.60, val: 0.10, cal: 0.15, test: 0.15}
+
+subgroups:
+  age_bins: [0, 40, 60, 200]   # [0,40), [40,60), [60,inf)
+  age_labels: ["<40", "40-59", ">=60"]
+
+train:
+  backbones: [resnet50, densenet121, efficientnet_b4, swin_small_patch4_window7_224]
+  main_backbone: resnet50
+  seeds: [0, 1, 2]              # SAP A.1
+  pretrained: true             # ImageNet weights via timm
+  dropout: 0.3                 # nn.Dropout before the linear head (regularisation)
+  epochs: 30
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  patience: 5                  # early stopping on val AUROC
+  amp: true
+
+predict:
+  save_features: true          # frozen penultimate features for remedy R7 (SAP v1.1)
+  batch_size: 64
+  robustness:
+    gaussian_sigma: [0.05, 0.10, 0.20]
+    jpeg_quality: [75, 50, 25]
+
+analysis:
+  ece_bins: 15
+  alphas: [0.05, 0.10, 0.20]
+  main_alpha: 0.10
+  bootstrap: 2000               # SAP A.8 (patient-level)
+  dca_thresholds: [0.05, 0.10, 0.20, 0.30, 0.40, 0.50]
+  # few-shot site recalibration experiment on external sites
+  recal_sizes: [50, 100, 200, 500]
+  recal_repeats: 100
+  # label-sensitivity variants (SAP A.3): re-labelling only, no re-training
+  # SAP A.10 + step B.0 (2026-12-23): VinDr m = 75.5 % > 50 % -> no subgroup analysis on VinDr
+  no_subgroup_sites: [vindr]
+  label_variants:
+    chexpert:
+      S1: {columns: [Pneumonia], uncertain: ignore}
+      S2: {columns: [Pneumonia, Consolidation], uncertain: ones}
+      S3: {columns: [Pneumonia], uncertain: ones}
+    vindr:
+      S4: {classes: [Consolidation, Lung Opacity], min_readers: 1}
+      S5: {classes: [Consolidation, Lung Opacity, Infiltration], min_readers: 2}
+  # local remedies R0-R7 (SAP v1.1, A.5): FROZEN, do not edit without a SAP amendment
+  remedies:
+    sizes: [50, 100, 200, 500, 1000]
+    k_positives: [10, 25, 50, 100, 200]
+    delta: 0.10                 # R6: P(sensitivity >= target) >= 0.90
+    r7_sizes: [500, 1000]       # R7: last layer re-fitted on frozen features
+    r7_reps: 50                 # R7: separate Kaggle session (python -m cxrrel.remedy_r7), resumable
+    min_heldout_pos: 100        # evaluate k (or n) only if >= 100 positives stay held out
+    reps: 200
+    targets: [0.80, 0.90]
+    min_pos: 10
+    min_neg: 10
+    nb_pts: [0.05, 0.10, 0.20]
+    seed: 0
+
+xai:
+  n_examples: 4
+  pointing_tolerance_px: 15

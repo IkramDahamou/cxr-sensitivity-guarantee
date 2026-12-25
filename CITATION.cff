@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Guaranteeing sensitivity at a new hospital: analysis code"
+authors:
+  - family-names: Dahamou
+    given-names: Ikram
+    affiliation: "Faculty of Science and Technology, Sultan Moulay Slimane University"
+  - family-names: El Akraoui
+    given-names: Bouchra
+    affiliation: "Faculty of Science and Technology, Sultan Moulay Slimane University"
+  - family-names: Daoui
+    given-names: Cherki
+    affiliation: "Faculty of Science and Technology, Sultan Moulay Slimane University"
+license: MIT
+version: "1.0.0"
+repository-code: "https://github.com/IkramDahamou/cxr-sensitivity-guarantee"
+# doi: to be added after the Zenodo release
